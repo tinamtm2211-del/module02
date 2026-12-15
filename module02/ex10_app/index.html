@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magrathea Move Planner</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --success: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.5rem;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .time-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 12px 8px;
+      text-align: center;
+    }
+
+    .time-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: block;
+    }
+
+    .time-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .target-date {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+.progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--success);
+      transition: width 0.25s ease;
+    }
+
+    .task-form {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .task-input {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      min-width: 0;
+    }
+
+    .task-input:focus {
+      outline: 2px solid #93c5fd;
+      border-color: var(--accent);
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover {
+      background: var(--accent-hover);
+    }
+
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fafafa;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+.task-left input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .task-text.done {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .btn-delete:hover {
+      background: #fee2e2;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 16px 0;
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 10px;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      .countdown-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .task-form {
+        flex-direction: column;
+      }
+
+      .btn-add {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <h1>Magrathea Move Countdown</h1>
+      <p class="subtitle">Departure in 5 weeks at 8:00 AM</p>
+
+      <div class="countdown-grid">
+        <div class="time-box">
+          <span class="time-value" id="days">0</span>
+          <span class="time-label">Days</span>
+        </div>
+        <div class="time-box">
+          <span class="time-value" id="hours">0</span>
+          <span class="time-label">Hours</span>
+        </div>
+        <div
+class="time-box">
+          <span class="time-value" id="minutes">0</span>
+          <span class="time-label">Minutes</span>
+        </div>
+        <div class="time-box">
+          <span class="time-value" id="seconds">0</span>
+          <span class="time-label">Seconds</span>
+        </div>
+      </div>
+
+      <p class="target-date" id="targetDateText"></p>
+    </section>
+
+    <section class="card">
+      <div class="progress-header">
+        <span>Move Progress</span>
+        <span id="progressText">0% (0 / 0)</span>
+      </div>
+      <div class="progress-track" aria-label="Task completion progress">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <form class="task-form" id="taskForm">
+        <input
+          type="text"
+          class="task-input"
+          id="taskInput"
+          placeholder="Add a moving task..."
+          required
+        />
+        <button type="submit" class="btn-add">Add Task</button>
+      </form>
+
+      <ul class="task-list" id="taskList"></ul>
+    </section>
+  </main>
+
+  <script>
+    const TARGET_STORAGE_KEY = "magrathea_move_target_v1";
+    const TASKS_STORAGE_KEY = "magrathea_move_tasks_v1";
+
+    function getOrCreateTargetDate() {
+      const saved = localStorage.getItem(TARGET_STORAGE_KEY);
+      if (saved) {
+        const parsed = new Date(saved);
+        if (!Number.isNaN(parsed.getTime())) {
+          return parsed;
+        }
+      }
+      const target = new Date();
+      target.setDate(target.getDate() + 35);
+      target.setHours(8, 0, 0, 0);
+      localStorage.setItem(TARGET_STORAGE_KEY,
+target.toISOString());
+      return target;
+    }
+
+    const targetDate = getOrCreateTargetDate();
+
+    function formatTargetDate(date) {
+      return "Target date & time: " + date.toLocaleString([], {
+        weekday: "long",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    document.getElementById("targetDateText").textContent = formatTargetDate(targetDate);
+
+    function updateCountdown() {
+      const now = new Date();
+      const diff = Math.max(0, targetDate.getTime() - now.getTime());
+
+      const totalSeconds = Math.floor(diff / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      document.getElementById("days").textContent = days;
+      document.getElementById("hours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
+      document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+target.toISOString());
+      return target;
+    }
+
+    const targetDate = getOrCreateTargetDate();
+
+    function formatTargetDate(date) {
+      return "Target date & time: " + date.toLocaleString([], {
+        weekday: "long",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    document.getElementById("targetDateText").textContent = formatTargetDate(targetDate);
+
+    function updateCountdown() {
+      const now = new Date();
+      const diff = Math.max(0, targetDate.getTime() - now.getTime());
+
+      const totalSeconds = Math.floor(diff / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      document.getElementById("days").textContent = days;
+      document.getElementById("hours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
+      document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+target.toISOString());
+      return target;
+    }
+
+    const targetDate = getOrCreateTargetDate();
+
+    function formatTargetDate(date) {
+      return "Target date & time: " + date.toLocaleString([], {
+        weekday: "long",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    document.getElementById("targetDateText").textContent = formatTargetDate(targetDate);
+
+    function updateCountdown() {
+      const now = new Date();
+      const diff = Math.max(0, targetDate.getTime() - now.getTime());
+
+      const totalSeconds = Math.floor(diff / 1000);
+      const days = Math.floor(totalSeconds / 86400);
+      const hours = Math.floor((totalSeconds % 86400) / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+
+      document.getElementById("days").textContent = days;
+      document.getElementById("hours").textContent = String(hours).padStart(2, "0");
+      document.getElementById("minutes").textContent = String(minutes).padStart(2, "0");
+      document.getElementById("seconds").textContent = String(seconds).padStart(2, "0");
+    }
+
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+}
+
+      tasks.forEach((task) => {
+        const li = document.createElement("li");
+        li.className = "task-item";
+
+        const left = document.createElement("div");
+        left.className = "task-left";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = Boolean(task.completed);
+        checkbox.addEventListener("change", () => {
+          task.completed = checkbox.checked;
+          saveTasks();
+          renderTasks();
+        });
+
+        const span = document.createElement("span");
+        span.className = "task-text" + (task.completed ? " done" : "");
+        span.textContent = task.text;
+
+        left.appendChild(checkbox);
+        left.appendChild(span);
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-delete";
+        delBtn.textContent = "Delete";
+        delBtn.addEventListener("click", () => {
+          tasks = tasks.filter((t) => t.id !== task.id);
+          saveTasks();
+          renderTasks();
+        });
+
+        li.appendChild(left);
+        li.appendChild(delBtn);
+        list.appendChild(li);
+      });
+
+      updateProgress();
+    }
+
+    document.getElementById("taskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("taskInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      tasks.push({
+        id: Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        text,
+        completed: false
+      });
+
+      input.value = "";
+      saveTasks();
+      renderTasks();
+    });
+
+    renderTasks();
+  </script>
+</body>
+</html>
